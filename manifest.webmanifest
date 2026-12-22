@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Aisle order",
+  "short_name": "Aisle order",
+  "description": "A shopping list that sorts itself into the order you walk round Aldi. Unofficial.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#43163f",
+  "theme_color": "#43163f",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

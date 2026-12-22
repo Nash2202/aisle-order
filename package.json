@@ -1,0 +1,5 @@
+{
+  "name": "aisle-order",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}
