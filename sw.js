@@ -7,26 +7,46 @@ const FILES=["./","style.css","sorter.js","app.js","manifest.webmanifest","fonts
 const NOTES=APP+"-notes"; // which saved copy is in use ("live") and which is waiting ("next")
 const read=async k=>{const r=await(await caches.open(NOTES)).match(k);return r?r.text():""};
 const write=async(k,v)=>(await caches.open(NOTES)).put(k,new Response(v));
-const tag=r=>r&&(r.headers.get("etag")||r.headers.get("last-modified")||"").replace("W/","");
-const when=r=>r&&Date.parse(r.headers.get("last-modified"))||0;
+
+// Opens a saved copy, if it's really there
+const open=async k=>{const c=k&&await caches.has(k)?await caches.open(k):null;return c&&await c.match("./")?c:null};
+// GitHub dates every file afresh each time it publishes. Its servers don't quite agree, so one file can be dated a
+// second or two apart depending on which of them answers. Anything within ten seconds counts as the same publish.
+const SLACK=10000,when=r=>Date.parse(r.headers.get("last-modified"))||0;
+const newest=a=>Math.max(...a.map(when)),oldest=a=>Math.min(...a.map(when));
+const same=async(a,b)=>!!b&&await a.clone().text()==await b.clone().text();
+const all=how=>Promise.all(FILES.map(async f=>{const r=await fetch(f,how);if(!r.ok)throw Error(f);return r}));
+
+// GitHub tells browsers to hold on to each file for ten minutes. Without this, a reload straight after an update
+// can put the old scripts in the new page.
+async function relabel(r){
+  const h=new Headers(r.headers);h.set("cache-control","no-cache");h.delete("content-encoding");h.delete("content-length");
+  return new Response(await r.arrayBuffer(),{headers:h});
+}
 
 // Saves a complete new copy beside the one in use. All or nothing, so a dropped
 // connection can't leave half an update behind, and old and new files never mix.
 async function refresh(){
-  const got=await Promise.all(FILES.map(async f=>{const r=await fetch(f,{cache:"no-cache"});if(!r.ok)throw Error(f);return[f,r]}));
-  const now=await read("next")||await read("live");
-  if(now){const c=await caches.open(now),old=await Promise.all(FILES.map(f=>c.match(f)));if(got.every(([,r],i)=>tag(r)&&tag(r)==tag(old[i])))return;
-    if(when(got[0][1])<when(old[0]))return} // GitHub's servers don't all update at once, so never go backwards
+  const kept=await open(await read("next"))||await open(await read("live"));
+  const old=kept?await Promise.all(FILES.map(f=>kept.match(f))):[];
+  if(kept&&old.every(Boolean)){ // just ask for the dates first, which is next to nothing to download
+    const latest=newest(await all({method:"HEAD",cache:"no-store"}));
+    if(latest&&latest<oldest(old)+SLACK)return} // nothing has been published since
+  let got=await all({cache:"no-cache"});
+  if(kept&&newest(got)>oldest(got)+SLACK){ // caught GitHub part way through publishing, so give it a moment
+    await new Promise(r=>setTimeout(r,3000));got=await all({cache:"no-cache"})}
+  let changed=false;
+  if(kept)for(const[i,r]of got.entries())changed=changed||!await same(r,old[i]); // it could just be the README
   const name=APP+"-"+Date.now(),c=await caches.open(name);
-  try{await Promise.all(got.map(([f,r])=>c.put(f,r)))}catch(e){await caches.delete(name);throw e}
+  try{await Promise.all(FILES.map(async(f,i)=>c.put(f,await relabel(got[i]))))}catch(e){await caches.delete(name);throw e}
   await write("next",name);
-  if(now)for(const w of await clients.matchAll())w.postMessage("new version");
+  if(changed)for(const w of await clients.matchAll())w.postMessage("new version");
 }
 let busy=null;const check=()=>busy=busy||refresh().catch(()=>{}).finally(()=>{busy=null});
 // Swaps a waiting copy in, but only as a page opens, and only if it's really there
 async function current(){
   const next=await read("next");
-  if(!next||!await(await caches.open(next)).match("./"))return read("live");
+  if(!await open(next))return read("live");
   await write("live",next);await(await caches.open(NOTES)).delete("next");
   for(const k of await caches.keys())if((k==APP||k.startsWith(APP+"-"))&&k!=next&&k!=NOTES)await caches.delete(k);
   return next;
