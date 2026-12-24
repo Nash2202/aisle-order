@@ -9,14 +9,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
-<body>
+<body data-tab="list">
 <header><div class="wrap">
   <div class="top"><div><h1>Aisle order</h1><p id="sum">Loading your list</p></div></div>
   <div id="bar" aria-hidden="true"></div>
   <nav role="tablist">
     <button id="t-list" role="tab" aria-selected="true">List</button>
+    <button id="t-dinners" role="tab" aria-selected="false">Dinners</button>
     <button id="t-shop" role="tab" aria-selected="false">Shop layout</button>
   </nav>
 </div></header>
@@ -30,10 +31,26 @@
   <div id="none" hidden>
     <svg viewBox="0 0 230 150" aria-hidden="true"><path d="M58 66 88 14h54l30 52" fill="none" stroke="var(--ink)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M24 66h182l-22 76H46z" fill="var(--mark)"/><path d="M115 66h91l-22 76h-69z" fill="#000" opacity=".13"/><path d="M62 82l8 44M97 82l3 44M133 82l-3 44M168 82l-8 44" stroke="var(--bg)" stroke-width="8" stroke-linecap="round"/><rect x="14" y="56" width="202" height="18" rx="9" fill="var(--ink)"/></svg>
     <h2>Nothing on the list</h2><p>Add things in any order. They get sorted into the order you walk round the shop.</p>
-    <button id="demo">Try an example list</button>
+    <button id="todinners" class="main">Pick some dinners</button> <button id="demo">Try an example list</button>
   </div>
   <div id="acts"><button id="finish" class="main">Finish shop</button><button id="copy">Copy list</button><button id="clear">Clear list</button></div>
   <p id="sync" role="status"></p>
+</section>
+
+<section id="v-dinners" aria-label="Dinners" hidden>
+  <p id="safari" hidden>Before you add much, put this on your Home Screen: tap Share, then <b>Add to Home Screen</b>. It keeps its own list there, and Safari can wipe a website’s saved data if you don’t visit for a week.</p>
+  <div id="week" hidden>
+    <div class="hd"><h2>This week</h2><button id="clearweek" class="bare">Clear</button></div>
+    <p>Tick them off as you cook them.</p>
+    <div id="weeklist"></div>
+  </div>
+  <div class="hd"><h2>Your dinners</h2><button id="lucky">Pick 5 for me</button></div>
+  <p id="dinnertext"></p>
+  <div id="dinners"></div>
+  <button id="newdinner">Add a dinner</button>
+  <details id="ideas"><summary>Common dinners to start from</summary><p>Tap any you cook. You can change the ingredients afterwards.</p><div id="idealist"></div></details>
+  <div id="keepsafe"><p>Dinners are saved on this device only. Copy them to your notes to keep them safe, or to paste into Add a dinner on another phone.</p><button id="copydinners">Copy all dinners</button></div>
+  <div id="pickbar" hidden><span id="picksum"></span><button id="p-go" class="main">Add to list</button></div>
 </section>
 
 <section id="v-shop" aria-label="Shop layout" hidden>
@@ -55,8 +72,18 @@
 </form></dialog>
 <dialog id="learn"><h2>You walked it in a different order</h2><p>This is the order you ticked things off:</p><ol id="neworder"></ol>
   <div class="end"><button id="l-no">Keep as is</button><button id="l-yes" class="main">Update layout</button></div></dialog>
+<dialog id="dinner"><form method="dialog" id="dform">
+  <h2 id="d-title">Add a dinner</h2>
+  <label>Name<input id="d-name" autocomplete="off" placeholder="Fajitas"></label>
+  <label>Ingredients<textarea id="d-ing" rows="7" placeholder="Chicken breasts&#10;2 peppers&#10;Fajita kit"></textarea></label>
+  <p id="d-hint"></p>
+  <div class="end"><button type="button" id="d-del">Remove</button><button type="button" id="d-x">Cancel</button><button id="d-ok" class="main">Save</button></div>
+</form></dialog>
+<dialog id="need"><h2>What do you need to buy?</h2><p>Untick anything you’ve already got. It’s remembered for next time.</p>
+  <div id="n-list"></div>
+  <div class="end"><button id="n-x">Cancel</button><button id="n-ok" class="main">Add to the list</button></div></dialog>
 <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
-<script src="sorter.js"></script>
-<script src="app.js"></script>
+<script src="sorter.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

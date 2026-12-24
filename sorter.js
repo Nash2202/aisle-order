@@ -52,4 +52,64 @@ function parse(line){
   t=t.trim().slice(0,80);
   return t?{name:t[0].toUpperCase()+t.slice(1),qty:Math.max(1,q)}:null;
 }
-if(typeof module!="undefined")module.exports={SEC,sortItem,parse,norm};
+// "500g mince" is 500 g of mince, so different weights of one thing can be added up
+const amount=name=>{const m=name.match(/^(\d+(?:\.\d+)?)\s*(kg|g|ml|l|litres?)\s+(?:of\s+)?(.+)$/i);if(!m)return null;
+  const u=m[2].toLowerCase(),big=u=="kg"||u[0]=="l";return{n:m[1]*(big?1000:1),unit:/g$/.test(u)?"g":"ml",of:m[3]}};
+// two names with the same key are the same thing. Sizes count, so 2 pints and 4 pints stay apart
+const key=name=>{const a=amount(name);return a?norm(a.of)+" "+a.unit:[norm(name),...(name.match(/\d+(?:\.\d+)?/g)||[])].join(" ").trim()};
+// adds b to a. With "once", one pack does for both, so the bigger quantity wins
+function combine(a,b,once){
+  const x=amount(a.name),y=amount(b.name);
+  if(!x||!y)return{name:a.name,qty:once?Math.max(a.qty,b.qty):a.qty+b.qty};
+  if(x.n==y.n)return{name:a.name,qty:a.qty+b.qty};
+  const n=x.n*a.qty+y.n*b.qty;
+  return{name:(n<1000?+n.toFixed(1)+x.unit:+(n/1000).toFixed(2)+(x.unit=="g"?"kg":"l"))+" "+x.of,qty:1};
+}
+// one pack of these covers several dinners: three recipes with butter still means one butter.
+// An actual count ("2 onions") is different, and gets added up
+const LASTS=new Set(["dairy","pasta","baking","cereal","hot","snack","frozen"]);
+const lasts=(name,learned)=>{const s=sortItem(name,learned);return LASTS.has(s)||s=="veg"&&/\b(garlic|ginger|basil|coriander|parsley|mint|thyme|rosemary|herb|onion|potato|carrot)\b/.test(norm(name))};
+// one shopping list for several dinners, each item knowing which dinners it's for
+function shopFor(dinners,learned){
+  const m=new Map();
+  for(const d of dinners)for(const line of d.ing){
+    const p=parse(line);if(!p)continue;const k=key(p.name),o=m.get(k),counted=p.qty>1||/^\s*1\s/.test(line);
+    m.set(k,o?{...combine(o,p,!(o.counted&&counted)&&lasts(p.name,learned)),counted:o.counted||counted,for:o.for.includes(d.name)?o.for:[...o.for,d.name]}
+      :{...p,counted,for:[d.name]})}
+  return[...m.values()];
+}
+const splitIngredients=t=>t.split(/[\n,;]+/).map(x=>x.replace(/^[\s\-*•·▢☐✓\[\]]+/,"").trim().slice(0,80)).filter(Boolean).slice(0,40);
+// reads "Fajitas: chicken, 2 peppers, wraps", one dinner a line. Null if any line isn't like that
+function readDinners(text){
+  const l=text.replace(/\*\*/g,"").split("\n").map(x=>x.replace(/^[\s\-*•·]*(?:\d+[.)]\s+)?/,"").trim()).filter(Boolean).map(x=>x.match(/^([^:]{2,60}?)\s*:\s*(.*)$/));
+  return l.length&&l.every(Boolean)?l.map(m=>({name:m[1][0].toUpperCase()+m[1].slice(1),ing:splitIngredients(m[2])})):null;
+}
+const STARTERS=`Spaghetti bolognese: Beef mince, Onions, Garlic, Carrots, 2 tinned tomatoes, Tomato puree, Beef stock cubes, Spaghetti, Parmesan
+Chilli con carne: Beef mince, Onions, Garlic, Peppers, Kidney beans, Tinned tomatoes, Chilli powder, Cumin, Rice, Soured cream
+Fajitas: Chicken breasts, 2 peppers, Red onions, Fajita kit, Guacamole, Soured cream, Grated cheese
+Chicken curry: Chicken thighs, Onions, Garlic, Ginger, Curry paste, Coconut milk, Rice, Naan breads
+Chicken stir fry: Chicken breasts, Stir fry veg, Spring onions, Garlic, Ginger, Noodles, Soy sauce
+Roast chicken: Whole chicken, Potatoes, Carrots, Broccoli, Stuffing, Yorkshire puddings, Gravy granules
+Chicken traybake: Chicken thighs, Sweet potatoes, 2 peppers, Red onions, Garlic, Paprika
+Chicken kievs and chips: Chicken kievs, Oven chips, Green beans
+Sausage and mash: Sausages, Potatoes, Onions, Frozen peas, Butter, Milk, Gravy granules
+Toad in the hole: Sausages, Eggs, Plain flour, Milk, Broccoli, Gravy granules
+Cottage pie: Beef mince, Onions, Carrots, Potatoes, Frozen peas, Beef stock cubes, Butter
+Lasagne: Beef mince, Onions, Garlic, 2 tinned tomatoes, Lasagne sheets, White lasagne sauce, Grated mozzarella, Garlic bread
+Tacos: Beef mince, Taco kit, Lettuce, Tomatoes, Grated cheese, Soured cream
+Burgers: Burgers, Burger buns, Cheese slices, Lettuce, Tomatoes, Oven chips
+Gammon, egg and chips: Gammon steaks, Eggs, Oven chips, Frozen peas
+Carbonara: Spaghetti, Smoked lardons, Eggs, Parmesan, Garlic
+Fish fingers, chips and peas: Fish fingers, Oven chips, Frozen peas, Tartare sauce
+Salmon and new potatoes: Salmon fillets, Baby potatoes, Green beans, Lemons
+Tuna pasta bake: Pasta, 2 tinned tuna, Sweetcorn, Pasta bake sauce, Grated cheese
+Pizza night: 2 pizzas, Garlic bread, Bagged salad
+Jacket potatoes: Baking potatoes, Baked beans, Grated cheese, Butter, Bagged salad
+Pesto pasta: Pasta, Pesto, Cherry tomatoes, Frozen peas, Parmesan
+Macaroni cheese: Macaroni, Cheddar, Milk, Butter, Plain flour, Broccoli
+Omelette: Eggs, Cheddar, Mushrooms, Peppers, Bagged salad
+Halloumi wraps: Halloumi, Tortilla wraps, Peppers, Lettuce, Houmous, Sweet chilli sauce
+Veggie chilli: Kidney beans, Black beans, Sweet potatoes, Onions, Garlic, Tinned tomatoes, Chilli powder, Rice, Soured cream
+Lentil dal: Red lentils, Onions, Garlic, Ginger, Spinach, Coconut milk, Curry powder, Rice, Naan breads
+Leek and potato soup: Leeks, Potatoes, Onions, Vegetable stock cubes, Double cream, Crusty bread`;
+if(typeof module!="undefined")module.exports={SEC,sortItem,parse,norm,amount,key,combine,lasts,shopFor,readDinners,splitIngredients,STARTERS};
