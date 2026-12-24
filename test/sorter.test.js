@@ -1,5 +1,5 @@
 const test=require("node:test"),assert=require("node:assert");
-const{SEC,sortItem,parse}=require("../sorter.js");
+const{SEC,sortItem,parse,key,combine,shopFor,readDinners,STARTERS}=require("../sorter.js");
 const EXPECT={
   fruit: ['bananas', 'easy peelers', 'satsumas', 'grapes', 'lemons', 'strawberries', 'apples'],
   front: ['flowers', 'chicken sandwich'],
@@ -30,4 +30,31 @@ test("quantities",()=>{
 test("corrections win and unknown items stay unsorted",()=>{
   assert.equal(sortItem("Tomatoes",{tomato:"fruit"}),"fruit");
   assert.equal(sortItem("zzgub"),null);
+});
+const list=(...d)=>Object.fromEntries(shopFor(d.map((ing,i)=>({name:"D"+i,ing:ing.split(",")}))).map(x=>[x.name,x.qty]));
+test("sizes count when deciding if two things are the same",()=>{
+  assert.equal(key("Onions"),key("onion"));
+  assert.equal(key("500g mince"),key("1.5kg mince"));
+  assert.notEqual(key("2 pints milk"),key("4 pints milk"));
+  assert.notEqual(key("500g mince"),key("mince"));
+});
+test("weights add up",()=>{
+  assert.deepEqual(combine({name:"500g mince",qty:1},{name:"750g mince",qty:1}),{name:"1.25kg mince",qty:1});
+  assert.deepEqual(combine({name:"500g mince",qty:1},{name:"500g mince",qty:1}),{name:"500g mince",qty:2});
+  assert.deepEqual(combine({name:"300ml stock",qty:2},{name:"200ml stock",qty:1}),{name:"800ml stock",qty:1});
+});
+test("ingredients shared between dinners",()=>{
+  assert.deepEqual(list("beef mince,butter,rice","beef mince,butter,rice"),{"Beef mince":2,Butter:1,Rice:1});
+  assert.deepEqual(list("onions","onions","onions"),{Onions:1});
+  assert.deepEqual(list("2 onions","onions","3 onions"),{Onions:5});
+  assert.deepEqual(list("2 tinned tomatoes","tinned tomatoes"),{"Tinned tomatoes":3});
+  assert.deepEqual(shopFor([{name:"A",ing:["peppers"]},{name:"B",ing:["2 peppers"]}])[0].for,["A","B"]);
+});
+test("reading pasted dinners",()=>{
+  assert.deepEqual(readDinners("1. **Fajitas:** chicken, 2 peppers\n- fish pie: cod"),[{name:"Fajitas",ing:["chicken","2 peppers"]},{name:"Fish pie",ing:["cod"]}]);
+  assert.equal(readDinners("chicken\n2 peppers"),null);
+  assert.equal(readDinners(""),null);
+});
+test("every starter ingredient has a place in the shop",()=>{
+  for(const d of readDinners(STARTERS))for(const x of d.ing)assert.ok(sortItem(parse(x).name),d.name+": "+x);
 });

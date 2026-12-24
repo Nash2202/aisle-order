@@ -4,6 +4,7 @@ Shopping list that sorts itself into the order you walk round Aldi. Unofficial.
 
 - Add items in any order, or paste a whole list. Quantities like `2x milk` work.
 - Items are grouped by shop section, in walking order, and ticked off as you go.
+- Save the dinners you cook once, tick a few each week, and the ingredients go on the list. Shared ingredients are added up, and anything you already had last time starts unticked.
 - The layout can be changed to match your store. It also offers to update itself if you tick things off in a different order.
 - Move an item to another section once and it stays there.
 - Installs to the home screen and works with no signal.
@@ -24,16 +25,20 @@ To host it on GitHub Pages: **Settings > Pages > Deploy from a branch > main, / 
 
 | File | What it does |
 | --- | --- |
-| `sorter.js` | Section names, the grocery word list and the sorting rules |
-| `app.js` | The list, shop layout and saving |
+| `sorter.js` | Section names, the grocery word list, the sorting rules, adding up ingredients and the starter dinners |
+| `app.js` | The list, dinners, shop layout and saving |
 | `sw.js` | Offline support |
 | `test/` | Checks that common groceries land in the right section |
+
+To change the starter dinners, edit `STARTERS` in `sorter.js`. It's one dinner a line, like `Fajitas: chicken, 2 peppers, wraps`, which is also the format **Copy all dinners** gives you and **Add a dinner** accepts.
+
+When you change `style.css`, `sorter.js` or `app.js`, raise the `?v=` number on all three in `index.html`, so a phone never mixes an old file with a new one.
 
 To teach it a new grocery, add the word to the right section of `WORDS` in `sorter.js`.
 
 ## Good to know
 
-- Lists are saved on one device, in the browser. They don't sync, and clearing site data deletes them.
+- Lists and dinners are saved on one device, in the browser. They don't sync, and clearing site data deletes them.
 - Aldi doesn't publish its store layouts. The defaults come from company statements and press descriptions, and sections marked "Best guess" are estimates.
 - Not made by or connected with Aldi.
 
