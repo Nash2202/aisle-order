@@ -252,6 +252,8 @@ function plan(){
 draw();hint();
 keep();
 $("ideas").open=dinners().length<6;
+// only for an iPhone or iPad using this as a web page rather than from the Home Screen
+$("safari").hidden=!("standalone" in navigator)||navigator.standalone||!/iPhone|iPad|Macintosh/.test(navigator.userAgent);
 if(S.form){tab("dinners");openDinner(S.form.id,S.form)}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 navigator.storage?.persist?.();

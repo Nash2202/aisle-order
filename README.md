@@ -38,6 +38,7 @@ To teach it a new grocery, add the word to the right section of `WORDS` in `sort
 
 ## Good to know
 
+- **On an iPhone, use it from the Home Screen.** It keeps its own list there, and Safari can delete a website's saved data if you don't visit for a week.
 - Lists and dinners are saved on one device, in the browser. They don't sync, and clearing site data deletes them.
 - Aldi doesn't publish its store layouts. The defaults come from company statements and press descriptions, and sections marked "Best guess" are estimates.
 - Not made by or connected with Aldi.
