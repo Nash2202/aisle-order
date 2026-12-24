@@ -255,6 +255,28 @@ $("ideas").open=dinners().length<6;
 // only for an iPhone or iPad using this as a web page rather than from the Home Screen
 $("safari").hidden=!("standalone" in navigator)||navigator.standalone||!/iPhone|iPad|Macintosh/.test(navigator.userAgent);
 if(S.form){tab("dinners");openDinner(S.form.id,S.form)}
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+// Keeps the Home Screen copy up to date. sw.js says when it has fetched a newer version. If nothing's been
+// touched yet, switch straight over. Otherwise show a button, so nothing half-typed gets lost
+if(navigator.serviceWorker){
+  const sw=navigator.serviceWorker;let used=false;
+  for(const t of["pointerdown","keydown"])addEventListener(t,()=>{used=true},{once:true,capture:true});
+  const offer=()=>{
+    if(document.getElementById("newver"))return;
+    const d=document.createElement("div"),b=document.createElement("button");
+    d.id="newver";d.setAttribute("role","status");b.type="button";b.textContent="Update";b.onclick=()=>location.reload();d.append("New version ready",b);
+    d.style.cssText="position:fixed;left:16px;right:16px;bottom:18px;max-width:460px;margin:auto;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-radius:12px;background:#1d1d20;color:#fff;border:1px solid #ffffff40;z-index:8;font-size:16px;font-weight:600";
+    b.style.cssText="min-height:44px;padding:0 18px;border:0;border-radius:9px;background:#fff;color:#1d1d20;font:inherit;cursor:pointer;text-decoration:none";
+    document.body.append(d)};
+  sw.addEventListener("message",e=>{
+    if(e.data!="new version")return;
+    let last=Date.now();try{last=+sessionStorage.getItem("switched")||0;sessionStorage.setItem("switched",Date.now())}catch{}
+    if(used||Date.now()-last<60000)offer();else location.reload()});
+  // an app left open in the background doesn't reload, so look again whenever it comes back
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&sw.controller)sw.controller.postMessage("check")});
+  sw.register("sw.js");
+  // which version this is, going by when GitHub published it
+  fetch("./").then(r=>{const t=r.headers.get("last-modified"),v=document.getElementById("ver");
+    if(t&&v)v.textContent="Version from "+new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}).catch(()=>{});
+}
 navigator.storage?.persist?.();
 }

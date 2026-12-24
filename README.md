@@ -27,7 +27,7 @@ To host it on GitHub Pages: **Settings > Pages > Deploy from a branch > main, / 
 | --- | --- |
 | `sorter.js` | Section names, the grocery word list, the sorting rules, adding up ingredients and the starter dinners |
 | `app.js` | The list, dinners, shop layout and saving |
-| `sw.js` | Offline support |
+| `sw.js` | Offline support and updates |
 | `test/` | Checks that common groceries land in the right section |
 
 To change the starter dinners, edit `STARTERS` in `sorter.js`. It's one dinner a line, like `Fajitas: chicken, 2 peppers, wraps`, which is also the format **Copy all dinners** gives you and **Add a dinner** accepts.
@@ -39,6 +39,7 @@ To teach it a new grocery, add the word to the right section of `WORDS` in `sort
 ## Good to know
 
 - **On an iPhone, use it from the Home Screen.** It keeps its own list there, and Safari can delete a website's saved data if you don't visit for a week.
+- **Updates arrive by themselves.** It looks for a new version whenever it's opened and switches to it. If you're already in the middle of something, it asks first. The version date is at the bottom of **Shop layout**.
 - Lists and dinners are saved on one device, in the browser. They don't sync, and clearing site data deletes them.
 - Aldi doesn't publish its store layouts. The defaults come from company statements and press descriptions, and sections marked "Best guess" are estimates.
 - Not made by or connected with Aldi.
