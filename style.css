@@ -127,4 +127,4 @@ dialog label>*{margin-top:4px}
 #need .end{margin-top:14px}
 #toast{position:fixed;left:16px;right:16px;bottom:18px;max-width:460px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;min-height:56px;z-index:9}
 #toast span{flex:1}#toast button{background:none;text-decoration:underline}
-body:has(#v-dinners:not([hidden]) #pickbar:not([hidden])) #toast{bottom:96px}
+body:has(#v-dinners:not([hidden]) #pickbar:not([hidden])) :is(#toast,#newver){bottom:96px!important}
